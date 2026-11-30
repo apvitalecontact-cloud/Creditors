@@ -20,7 +20,7 @@ main{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:16
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .item{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:7px;cursor:pointer;background:var(--in)}
 .item.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-.item b{text-align:right;font-weight:600;font-size:13px}
+.item{align-items:center}.item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item b{text-align:right;font-weight:600;font-size:13px;white-space:nowrap;flex:none}.item.fit{font-size:var(--if,14px)}.item.fit b{font-size:.93em}
 .actions{position:relative;display:inline-flex;align-items:center}.more{width:28px;height:28px;padding:0;border-radius:50%;font-size:18px;line-height:1}.menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:110px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 18px #0002}.menu.open{display:grid}.menu button{border:0;text-align:left;background:transparent;padding:7px 9px}.menu button:hover{background:var(--row)}.form-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.form-panel{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--row)}.form-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}.supplier-title{font-size:20px;font-weight:700}
 .item small{display:block;color:var(--mut)}
 input,select{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;min-width:0}
@@ -344,7 +344,7 @@ function applySupDefaults(sid){
   if(d.cur)setv('cur',d.cur);
   if(d.tva!==null)$('ftva').value=d.tva;
 }
-function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus()}
+function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
 function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});$(id).classList.toggle('open')}
 function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;const n=prompt('Edit supplier name:',s.name);if(n&&n.trim()){s.name=n.trim();save();renderSup()}}
 function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!confirm(`Delete supplier ${s.name} and all its transactions?`))return;delSup()}
@@ -559,6 +559,24 @@ async function downloadCategoryExcel(){
 function exp(){const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S));a.download='supplier-ledger-backup.json';a.click()}
 function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.suppliers||!d.entries)throw 0;S=d;normalizeState();save();hasForm=false;go(page)}catch(e){alert('That file is not a valid backup.')}};r.readAsText(f)}
 document.addEventListener('click',e=>{document.querySelectorAll('.search-select.open').forEach(box=>{if(!box.contains(e.target))box.classList.remove('open')});document.querySelectorAll('.menu.open').forEach(m=>{if(!m.parentElement.contains(e.target))m.classList.remove('open')})});
+/* ---------- Supplier list: keep each row on one line by shrinking text only when needed ---------- */
+function fitItems(){
+  document.querySelectorAll('#sl .item').forEach(it=>{
+    it.classList.add('fit');let f=14;it.style.setProperty('--if',f+'px');
+    const sp=it.querySelector('span'),b=it.querySelector('b');if(!sp||!b)return;
+    const over=()=>b.offsetWidth+Math.min(sp.scrollWidth,sp.offsetWidth)+16>it.clientWidth||sp.scrollWidth>sp.clientWidth+1;
+    let guard=0;while(over()&&f>9&&guard++<30){f-=0.5;it.style.setProperty('--if',f+'px')}
+  });
+}
+/* ---------- Tables stretch down to the bottom of the screen (follows zoom, resize and scroll) ---------- */
+function sizeWraps(){
+  const vh=window.innerHeight;
+  document.querySelectorAll('.wrap').forEach(w=>{
+    if(!w.offsetParent)return;
+    const top=Math.max(w.getBoundingClientRect().top,0);
+    w.style.maxHeight=Math.max(240,vh-top-16)+'px';
+  });
+}
 /* ---------- Fit tables to the available width (shrinks text only when needed) ---------- */
 function fitTables(){
   document.querySelectorAll('.wrap').forEach(w=>{
@@ -575,7 +593,15 @@ function fitTables(){
   const rl=renderLedger,rc=renderCat;
   renderLedger=function(){rl.apply(this,arguments);fitTables()};
   renderCat=function(){rc.apply(this,arguments);fitTables()};
-  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(fitTables,60)});
+  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{fitTables();fitItems();sizeWraps()},60)});
+  const rsl=renderSupList;
+  renderSupList=function(){rsl.apply(this,arguments);fitItems();sizeWraps()};
+  const rcf=renderCat;
+  renderCat=function(){rcf.apply(this,arguments);sizeWraps()};
+  const rlf=renderLedger;
+  renderLedger=function(){rlf.apply(this,arguments);sizeWraps()};
+  let raf=0;const tick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;sizeWraps()})};
+  window.addEventListener('scroll',tick,{passive:true});
 })();
 initShared();
 </script></body></html>
