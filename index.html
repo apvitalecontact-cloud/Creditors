@@ -20,7 +20,7 @@ main{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:16
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .item{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:7px;cursor:pointer;background:var(--in)}
 .item.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-.item{align-items:center}.item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item b{text-align:right;font-weight:600;font-size:13px;white-space:nowrap;flex:none}.item.fit{font-size:var(--if,14px)}.item.fit b{font-size:.93em}
+.item{align-items:center}.item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item b{text-align:right;font-weight:600;font-size:13px;white-space:nowrap;flex:none}.owe{color:var(--warn)}.ex{color:var(--payInk)}.item.fit{font-size:var(--if,14px)}.item.fit b{font-size:.93em}
 .actions{position:relative;display:inline-flex;align-items:center}.more{width:28px;height:28px;padding:0;border-radius:50%;font-size:18px;line-height:1}.menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:110px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 18px #0002}.menu.open{display:grid}.menu button{border:0;text-align:left;background:transparent;padding:7px 9px}.menu button:hover{background:var(--row)}.form-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.form-panel{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--row)}.form-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}.supplier-title{font-size:20px;font-weight:700}
 .item small{display:block;color:var(--mut)}
 input,select{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;min-width:0}
@@ -232,7 +232,7 @@ const isDr=e=>e.type==='purchase'||e.type==='debitadj';
 let editId=null,page=1,hasForm=false;
 function arm(b,fn){if(b.dataset.a){fn();return}b.dataset.a=1;const t=b.textContent;b.textContent='Click again to confirm';setTimeout(()=>{delete b.dataset.a;b.textContent=t},3000)}
 function sums(list,f){const o={};list.forEach(e=>{o[e.cur]=(o[e.cur]||0)+f(e)});return o}
-function cs(o,empty){const k=Object.keys(o).filter(c=>Math.abs(o[c])>0.004);return k.length?k.map(c=>c+' '+fmt(o[c])).join('<br>'):(empty||'0.00')}
+function cs(o,empty){const k=Object.keys(o).filter(c=>Math.abs(o[c])>0.004);return k.length?k.map(c=>`<span class="${o[c]>0?'owe':'ex'}">${c} ${fmt(o[c])}</span>`).join('<br>'):(empty||'0.00')}
 function bal(sid){return sums(S.entries.filter(e=>e.sid===sid),e=>isDr(e)?e.amount:-e.amount)}
 function ensure(list,v){v=(v||'').trim();if(v&&!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v);return v}
 function go(n){page=n;$('p1').hidden=n!==1;$('p2').hidden=n!==2;$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);n===1?renderSup():renderCat()}
@@ -466,7 +466,7 @@ function xlName(n){let b=String(n||'Sheet').replace(/[\\\/\?\*\[\]:]/g,' ').trim
 function xlTable(wb,name,cols,rows,typeCol,boldCol){
   const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
   ws.columns=cols.map(c=>({header:c[0],width:c[1]}));
-  const th={style:'thin',color:{argb:XL.line}},bd={top:th,left:th,bottom:th,right:th};
+  const th={style:'thin',color:{argb:'FF000000'}},bd={top:th,left:th,bottom:th,right:th};
   const hr=ws.getRow(1);hr.height=26;
   hr.eachCell((c,n)=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:11,name:'Calibri'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XL.blue}};c.alignment={vertical:'middle',horizontal:cols[n-1][3]==='right'?'right':'center',wrapText:true};c.border=bd});
   rows.forEach(r=>{
@@ -485,10 +485,10 @@ function xlTable(wb,name,cols,rows,typeCol,boldCol){
   });
   /* roomy columns: width = longest content + padding */
   cols.forEach((c,i)=>{
-    let m=String(c[0]).length+4;
+    let m=String(c[0]).length+3;
     rows.forEach(r=>{const v=r.v[i];if(v==null)return;
       const len=v instanceof Date?10:typeof v==='number'?fmt(v).length:String(v).length;if(len>m)m=len});
-    ws.getColumn(i+1).width=Math.min(60,Math.max(c[1],m+8));
+    ws.getColumn(i+1).width=Math.min(60,Math.max(8,m+3));
   });
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};
   ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
