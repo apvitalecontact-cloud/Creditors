@@ -20,7 +20,7 @@ main{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:16
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .item{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:7px;cursor:pointer;background:var(--in)}
 .item.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-.item{align-items:center}.item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item b{text-align:right;font-weight:600;font-size:13px;white-space:nowrap;flex:none}.owe{color:var(--warn)}.ex{color:var(--payInk)}.item.fit{font-size:var(--if,14px)}.item.fit b{font-size:.93em}
+.item b{text-align:right;font-weight:600;font-size:13px}
 .actions{position:relative;display:inline-flex;align-items:center}.more{width:28px;height:28px;padding:0;border-radius:50%;font-size:18px;line-height:1}.menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:110px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 18px #0002}.menu.open{display:grid}.menu button{border:0;text-align:left;background:transparent;padding:7px 9px}.menu button:hover{background:var(--row)}.form-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.form-panel{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--row)}.form-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}.supplier-title{font-size:20px;font-weight:700}
 .item small{display:block;color:var(--mut)}
 input,select{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;min-width:0}
@@ -37,10 +37,11 @@ label{display:block;color:var(--mut);font-size:12px;margin-bottom:3px}
 .pd{display:none}.form.np .pd{display:block}.form>.pd{flex:2 1 220px;max-width:360px}
 .pre{color:var(--mut);margin:8px 0 0}
 .msg{color:var(--warn);margin:6px 0 0;min-height:18px}
-.wrap{container-type:inline-size;overflow:auto;max-height:70vh;margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-table{border-collapse:collapse;width:100%}
-th{color:var(--mut);background:var(--head);font-weight:700;font-size:.82em;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:.95em .6em;border-bottom:2px solid var(--acc);white-space:nowrap;vertical-align:middle;position:sticky;top:0;z-index:2}
-td{padding:.95em .6em;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.wrap{overflow:clip;margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+.wrap.scrollx{overflow:auto}
+th{color:var(--mut);background:var(--head);font-weight:700;font-size:.82em;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:.95em .6em;border-bottom:2px solid var(--acc);white-space:nowrap;vertical-align:middle;position:sticky;top:env(safe-area-inset-top,0px);z-index:3}
+td{padding:.78em .6em;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
 tbody tr:last-child td{border-bottom:0}
 tbody tr.pay td{background:var(--payBg)}tbody tr.ret td{background:var(--retBg)}
 tbody tr:hover td{background-image:linear-gradient(rgba(47,109,181,.07),rgba(47,109,181,.07))}
@@ -66,22 +67,6 @@ h2.t{margin:0;font-size:20px}
 @media(max-height:720px),(max-width:640px){.modal .box{overflow:auto;padding-bottom:150px}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}header{padding:12px}.name{max-width:100%}}
 @media(max-width:560px){header{gap:8px}header button{padding:6px 9px}.tabs{width:100%}.tab{flex:1}.sp{display:none}}
-.empty-state{text-align:center;padding:34px 16px;color:var(--mut)}.empty-state .ic{font-size:34px;line-height:1;margin-bottom:8px}.empty-state b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200;max-width:90vw}#toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:700px){
-  .tab,button{min-height:42px;padding:9px 14px}
-  input,select{min-height:44px;font-size:16px;padding:10px}
-  .item{padding:13px 12px}
-  .form>div,.form>.pd{flex:1 1 100%;max-width:none}
-  .more{width:38px;height:38px;min-height:0}
-  .menu{min-width:140px}.menu button{padding:12px 14px}
-  .top{gap:10px}.big{text-align:left}
-  .ledbar{flex-wrap:wrap}.ledbar input{flex:1 1 100%}
-  .form-actions button{flex:1}
-  td button{min-height:34px}
-  .wrap{max-height:65vh}
-  .modal{padding:6vh 10px 10px}
-}
 </style></head><body>
 <header><h1>Supplier Ledger</h1>
 <div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Suppliers</button><button class="tab" id="t2" onclick="go(2)">Purchases by category</button></div>
@@ -147,13 +132,15 @@ function normalizeState(){
   S.curs=(S.curs||[]).map(c=>c==='XOF'?'CFA':c);
   S.entries=S.entries||[];
   syncCats();
-  S.entries.forEach(e=>{if(e.cur==='XOF')e.cur='CFA'});
+  S.entries.forEach(e=>{if(e.cur==='XOF')e.cur='CFA';
+    if(['payment','debitadj','creditadj'].includes(e.type)&&e.inv&&!e.desc){e.desc=e.inv;e.inv='';migratedInv=true}});
   ['CFA','USD','EUR','AED'].forEach(c=>{if(!S.curs.includes(c))S.curs.push(c)});
   if(S.sel&&!S.suppliers.some(s=>s.id===S.sel))S.sel=S.suppliers[0]?.id||null;
   if(!S.suppliers.length)S.sel=null;
   S.csel='';
 }
 
+let migratedInv=false;
 const save=()=>{
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(!remoteReady||applyingRemote)return;
@@ -184,6 +171,7 @@ async function initShared(){
     normalizeState();
     remoteReady=true;
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(migratedInv){migratedInv=false;save()}
 
     if(!remote||!Array.isArray(remote.suppliers)||!Array.isArray(remote.entries)){
       const {error:seedError}=await sb.from('supplier_ledger_state').upsert({
@@ -221,8 +209,6 @@ async function initShared(){
 };
 
 const $=id=>document.getElementById(id);
-let toastT=null;
-function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -232,7 +218,7 @@ const isDr=e=>e.type==='purchase'||e.type==='debitadj';
 let editId=null,page=1,hasForm=false;
 function arm(b,fn){if(b.dataset.a){fn();return}b.dataset.a=1;const t=b.textContent;b.textContent='Click again to confirm';setTimeout(()=>{delete b.dataset.a;b.textContent=t},3000)}
 function sums(list,f){const o={};list.forEach(e=>{o[e.cur]=(o[e.cur]||0)+f(e)});return o}
-function cs(o,empty){const k=Object.keys(o).filter(c=>Math.abs(o[c])>0.004);return k.length?k.map(c=>`<span class="${o[c]>0?'owe':'ex'}">${c} ${fmt(o[c])}</span>`).join('<br>'):(empty||'0.00')}
+function cs(o,empty){const k=Object.keys(o).filter(c=>Math.abs(o[c])>0.004);return k.length?k.map(c=>c+' '+fmt(o[c])).join('<br>'):(empty||'0.00')}
 function bal(sid){return sums(S.entries.filter(e=>e.sid===sid),e=>isDr(e)?e.amount:-e.amount)}
 function ensure(list,v){v=(v||'').trim();if(v&&!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v);return v}
 function go(n){page=n;$('p1').hidden=n!==1;$('p2').hidden=n!==2;$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);n===1?renderSup():renderCat()}
@@ -270,7 +256,7 @@ function searchOptions(k,showAll){
   const q=showAll?'':input.value.trim().toLowerCase(),opts=fopts(k);
   const matches=opts.filter(x=>String(x).toLowerCase().includes(q));
   let html=needCat(k)?'<div class="empty-option">Choose a category first to see its products</div>':matches.map(x=>`<div class="o" onmousedown="event.preventDefault()" onclick="chooseOption('${k}',decodeURIComponent('${encodeURIComponent(x)}') )">${esc(x)}</div>`).join('');
-  if(q&&!matches.some(x=>String(x).toLowerCase()===q))html+=`<div class="o nw" onmousedown="event.preventDefault()" onclick="chooseOption('${k}',decodeURIComponent('${encodeURIComponent(input.value.trim())}'),true)">＋ New ${NEWT[k].replace(/^New /,'')} “${esc(input.value.trim())}”</div>`;
+  if(k!=='cat'&&q&&!matches.some(x=>String(x).toLowerCase()===q))html+=`<div class="o nw" onmousedown="event.preventDefault()" onclick="chooseOption('${k}',decodeURIComponent('${encodeURIComponent(input.value.trim())}'),true)">＋ New ${NEWT[k].replace(/^New /,'')} “${esc(input.value.trim())}”</div>`;
   if(!html)html='<div class="empty-option">No matches</div>';
   dd.innerHTML=html;box.classList.add('open');
 }
@@ -298,15 +284,15 @@ function selChg(s){/* retained for compatibility */}
 
 
 /* ---------- Suppliers ---------- */
-function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';save();hasForm=false;renderSup();toast('Supplier added ✓')}
+function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';save();hasForm=false;renderSup()}
 function pick(id){S.sel=id;window.ledQuery='';window.ledF={};editId=null;hasForm=false;save();renderSup()}
 function renameSup(v){const s=S.suppliers.find(x=>x.id===S.sel);if(s&&v.trim()){s.name=v.trim();save();renderSupList()}}
 function delSup(){S.entries=S.entries.filter(e=>e.sid!==S.sel);syncCats();S.suppliers=S.suppliers.filter(s=>s.id!==S.sel);S.sel=S.suppliers[0]?S.suppliers[0].id:null;save();hasForm=false;renderSup()}
-function renderSupList(){$('sl').innerHTML=S.suppliers.map(s=>`<div class="item ${s.id===S.sel?'on':''}" onclick="pick('${s.id}')"><span>${esc(s.name)}</span><b>${cs(bal(s.id))}</b></div>`).join('')||'<div class="empty-state"><div class="ic">🏢</div><b>No suppliers yet</b>Type a name below and press Add.</div>';const b=$('bal');if(b){const x=bal(S.sel);b.innerHTML=cs(x);b.className=Object.keys(x).some(c=>Math.abs(x[c])>0.004)?'':'z'}}
+function renderSupList(){$('sl').innerHTML=S.suppliers.map(s=>`<div class="item ${s.id===S.sel?'on':''}" onclick="pick('${s.id}')"><span>${esc(s.name)}</span><b>${cs(bal(s.id))}</b></div>`).join('')||'<div class="empty">No suppliers yet.</div>';const b=$('bal');if(b){const x=bal(S.sel);b.innerHTML=cs(x);b.className=Object.keys(x).some(c=>Math.abs(x[c])>0.004)?'':'z'}}
 function renderSup(){
   lists();renderSupList();
   const s=S.suppliers.find(x=>x.id===S.sel);
-  if(!s){$('sr').innerHTML='<div class="empty-state"><div class="ic">📒</div><b>Welcome to your Supplier Ledger</b>Add your first supplier using the box on the left to start recording purchases and payments.</div>';return}
+  if(!s){$('sr').innerHTML='<div class="empty">Add a supplier on the left to begin.</div>';return}
   $('sr').innerHTML=`<div class="top"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="supplier-title">${esc(s.name)}</span><button class="pri" onclick="toggleEntry()">${hasForm?'− Close Entry':'＋ Add Entry'}</button><span class="actions"><button class="more" aria-label="Supplier actions" onclick="toggleMenu(event,'supmenu')">＋</button><span class="menu" id="supmenu"><button onclick="editSupplier()">Edit</button><button onclick="deleteSupplier()">Delete</button></span></span></div><div class="big"><span class="mut">Balance owed</span><div id="bal"></div></div></div>
 <div class="form-head" id="formHead" ${hasForm?'':'hidden'}><b>Entry details</b></div><div class="form-panel" id="entryPanel" ${hasForm?'':'hidden'}>
 <div class="form" id="f">
@@ -344,7 +330,7 @@ function applySupDefaults(sid){
   if(d.cur)setv('cur',d.cur);
   if(d.tva!==null)$('ftva').value=d.tva;
 }
-function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
+function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus()}
 function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});$(id).classList.toggle('open')}
 function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;const n=prompt('Edit supplier name:',s.name);if(n&&n.trim()){s.name=n.trim();save();renderSup()}}
 function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!confirm(`Delete supplier ${s.name} and all its transactions?`))return;delSup()}
@@ -361,17 +347,17 @@ function saveEntry(){
     e.sub=e.qty*e.price;e.tva=e.sub*e.tvaPct/100;e.amount=e.sub+e.tva+e.transport
   }else{e.desc=g('fdesc').trim();e.amount=+g('famt');if(!(e.amount>0)){m.textContent='Enter an amount.';return}}
   const i=S.entries.findIndex(x=>x.id===e.id);i>=0?S.entries[i]=e:S.entries.push(e);
-  syncCats();const wasEdit=!!editId;save();editId=null;hasForm=false;renderSup();
-  $('ftype').value=type;typ();toast(wasEdit?'Entry updated ✓':'Entry saved ✓')
+  syncCats();save();editId=null;hasForm=false;renderSup();
+  $('ftype').value=type;typ()
 }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);if(!e)return;editId=id;hasForm=true;renderSup();
   $('fdte').value=e.date;$('ftype').value=e.type;$('finv').value=e.inv||'';setv('cur',e.cur);typ();
   if(e.type==='purchase'||e.type==='return'){setv('cat',e.cat);setv('prod',e.prod);$('fqty').value=e.qty;setv('unit',e.unit);$('fprice').value=e.price;$('ftva').value=e.tvaPct;$('ftransport').value=e.transport||0;pv()}else {$('fdesc').value=e.desc||e.prod||'';$('famt').value=e.amount}
   $('fsave').textContent='Update entry';$('fcancel').hidden=false;$('f').scrollIntoView({block:'nearest'})}
 function cancelEdit(){editId=null;hasForm=false;renderSup()}
-function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!confirm('Delete this transaction?'))return;S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2();toast('Entry deleted')}
+function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!confirm('Delete this transaction?'))return;S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2()}
 function renderSup2(){renderLedger();renderSupList()}
-const LEDC=['Date','Type','Invoice / ref','Category','Product','Quantity','Unit','Cur','Price','TVA','Debit','Payment / credit','Balance'];
+const LEDC=['Date','Type','Invoice / ref','Category','Product / Description','Quantity','Unit','Cur','Price','TVA','Debit','Payment / credit','Balance'];
 window.ledQuery=window.ledQuery||'';window.ledF=window.ledF||{};
 function ledRecs(){
   const list=S.entries.map((e,i)=>({e,i})).filter(x=>x.e.sid===S.sel).sort((a,b)=>a.e.date<b.e.date?-1:a.e.date>b.e.date?1:a.i-b.i).map(x=>x.e);
@@ -397,7 +383,7 @@ function renderLedger(){
     const e=r.e,p=r.p,d=r.d;
     const rc=e.type==='payment'?'pay':(['return','debitadj','creditadj'].includes(e.type)?'ret':'');
     return `<tr class="${rc}"><td>${fd(e.date)}</td><td class="ty"><span class="bd ${e.type==='purchase'?'b-pur':e.type==='payment'?'b-pay':'b-ret'}">${TL[e.type]||e.type}</span></td><td>${esc(e.inv)}</td><td>${esc(e.cat)}</td><td class="pr">${esc(r.prod)}</td><td class="r">${r.c[5]}</td><td class="c mut">${esc(r.c[6])}</td><td class="c mut">${esc(e.cur)}</td><td class="r">${r.c[8]}</td><td class="r">${r.c[9]}</td><td class="r">${r.c[10]}</td><td class="r cr">${r.c[11]}</td><td class="r"><b>${r.c[12]}</b></td><td><span class="actions"><button class="more" aria-label="Transaction actions" onclick="toggleMenu(event,'m_${e.id}')">＋</button><span class="menu" id="m_${e.id}"><button onclick="editEntry('${e.id}')">Edit</button><button onclick="delEntry('${e.id}')">Delete</button></span></span></td></tr>`}).join('');
-  $('led').innerHTML=shown.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Invoice / ref</th><th>Category</th><th>Product</th><th class="r">Quantity</th><th class="c">Unit</th><th class="c">Cur</th><th class="r">Price</th><th class="r">TVA</th><th class="r">Debit</th><th class="r">Payment / credit</th><th class="r">Balance</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:(recs.length?'<div class="empty">No entries match your search or filters.</div>':'<div class="empty-state"><div class="ic">🧾</div><b>No entries yet for this supplier</b>Click “＋ Add Entry” above to record the first purchase or payment.</div>');
+  $('led').innerHTML=shown.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Invoice / ref</th><th>Category</th><th>Product / Description</th><th class="r">Quantity</th><th class="c">Unit</th><th class="c">Cur</th><th class="r">Price</th><th class="r">TVA</th><th class="r">Debit</th><th class="r">Payment / credit</th><th class="r">Balance</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:(recs.length?'<div class="empty">No entries match your search or filters.</div>':'<div class="empty">No entries yet. Click “Add Entry” to save the first one.</div>');
   const n=ledActive(),fb=$('filtBtn'),cb=$('ledClear');
   if(fb)fb.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:6px"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" fill="currentColor"/></svg>Filter'+(n?` (${n})`:'')
   if(cb)cb.hidden=!(n||q);
@@ -466,29 +452,22 @@ function xlName(n){let b=String(n||'Sheet').replace(/[\\\/\?\*\[\]:]/g,' ').trim
 function xlTable(wb,name,cols,rows,typeCol,boldCol){
   const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
   ws.columns=cols.map(c=>({header:c[0],width:c[1]}));
-  const th={style:'thin',color:{argb:'FF000000'}},bd={top:th,left:th,bottom:th,right:th};
+  const th={style:'thin',color:{argb:XL.line}},bd={top:th,left:th,bottom:th,right:th};
   const hr=ws.getRow(1);hr.height=26;
-  hr.eachCell((c,n)=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:10,name:'Calibri'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XL.blue}};c.alignment={vertical:'middle',horizontal:cols[n-1][3]==='right'?'right':'center',wrapText:true};c.border=bd});
+  hr.eachCell((c,n)=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:11,name:'Calibri'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XL.blue}};c.alignment={vertical:'middle',horizontal:cols[n-1][3]==='right'?'right':'center',wrapText:true};c.border=bd});
   rows.forEach(r=>{
     const row=ws.addRow(r.v);
     const bg=r.kind==='pay'?XL.green:r.kind==='yel'?XL.yel:XL.white;
     row.eachCell({includeEmpty:true},(c,n)=>{
       c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};c.border=bd;
-      c.font={name:'Calibri',size:10,color:{argb:XL.ink}};
-      c.alignment={vertical:'middle',horizontal:cols[n-1][3],indent:(cols[n-1][3]==='left'||cols[n-1][3]==='right')?1:0};
+      c.font={name:'Calibri',size:11,color:{argb:XL.ink}};
+      c.alignment={vertical:'middle',horizontal:cols[n-1][3]};
       if(cols[n-1][2]==='auto')c.numFmt=Number.isInteger(c.value)?'#,##0':'#,##0.####';
       else if(cols[n-1][2])c.numFmt=cols[n-1][2];
     });
-    if(typeCol&&r.kind!=='white')row.getCell(typeCol).font={name:'Calibri',size:10,bold:true,color:{argb:r.kind==='pay'?XL.greenInk:XL.yelInk}};
-    if(boldCol)row.getCell(boldCol).font={name:'Calibri',size:10,bold:true,color:{argb:XL.ink}};
-    if(r.link){const c=row.getCell(r.link.col);c.value={text:String(c.value),hyperlink:r.link.ref};c.font={name:'Calibri',size:10,underline:true,color:{argb:XL.blue}}}
-  });
-  /* roomy columns: width = longest content + padding */
-  cols.forEach((c,i)=>{
-    let m=String(c[0]).length+3;
-    rows.forEach(r=>{const v=r.v[i];if(v==null)return;
-      const len=v instanceof Date?10:typeof v==='number'?fmt(v).length:String(v).length;if(len>m)m=len});
-    ws.getColumn(i+1).width=Math.min(60,Math.max(8,m+3));
+    if(typeCol&&r.kind!=='white')row.getCell(typeCol).font={name:'Calibri',size:11,bold:true,color:{argb:r.kind==='pay'?XL.greenInk:XL.yelInk}};
+    if(boldCol)row.getCell(boldCol).font={name:'Calibri',size:11,bold:true,color:{argb:XL.ink}};
+    if(r.link){const c=row.getCell(r.link.col);c.value={text:String(c.value),hyperlink:r.link.ref};c.font={name:'Calibri',size:11,underline:true,color:{argb:XL.blue}}}
   });
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};
   ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
@@ -515,7 +494,7 @@ async function downloadSupplierExcel(){
   const sups=[...S.suppliers].sort((a,b)=>a.name.localeCompare(b.name));
   const idxCols=[['Supplier',34,null,'center'],['Currency',12,null,'center'],['Balance Owed',20,BF,'right'],['Transactions',14,'0','center']];
   const idxRows=[],sheets=[];
-  const cols=[['Date',12,'dd-mm-yyyy','center'],['Type',18,null,'center'],['Invoice / Ref',16,null,'center'],['Category',18,null,'center'],['Product',28,null,'center'],['Quantity',12,QF,'center'],['Unit',9,null,'center'],['Currency',10,null,'center'],['Unit Price',15,NF,'right'],['TVA %',9,'auto','center'],['TVA Amount',15,NF,'right'],['Transport',14,NF,'right'],['Debit',16,NF,'right'],['Payment / Credit',17,NF,'right'],['Balance',17,BF,'right']];
+  const cols=[['Date',12,'dd-mm-yyyy','center'],['Type',18,null,'center'],['Invoice / Ref',16,null,'center'],['Category',18,null,'center'],['Product / Description',30,null,'center'],['Quantity',12,QF,'center'],['Unit',9,null,'center'],['Currency',10,null,'center'],['Unit Price',15,NF,'right'],['TVA %',9,'auto','center'],['TVA Amount',15,NF,'right'],['Transport',14,NF,'right'],['Debit',16,NF,'right'],['Payment / Credit',17,NF,'right'],['Balance',17,BF,'right']];
   sups.forEach(s=>{
     const list=S.entries.map((e,i)=>({e,i})).filter(x=>x.e.sid===s.id).sort((a,b)=>a.e.date<b.e.date?-1:a.e.date>b.e.date?1:a.i-b.i).map(x=>x.e);
     const sheet=xlName(s.name),run={},cnt={};
@@ -536,22 +515,15 @@ async function downloadSupplierExcel(){
 }
 async function downloadCategoryExcel(){
   xlNames.clear();
-  /* every category that has purchases gets its own sheet, with the same grouped columns the website shows (no invoice / date) */
-  const fs=window.cf||'',query=(window.catQuery||'').trim().toLowerCase();
-  const sn=id=>(S.suppliers.find(s=>s.id===id)||{name:'(deleted)'}).name;
-  const catOf=e=>e.cat||'NO CATEGORY';
-  const all=S.entries.filter(e=>e.type==='purchase'&&(!fs||e.sid===fs)&&(!query||[e.cat,e.prod,e.inv,e.unit,e.cur].some(v=>String(v||'').toLowerCase().includes(query))));
-  if(!all.length){alert('There are no purchases to export.');return}
-  const group=list=>{
-    const g={};
-    list.forEach(e=>{const k=[e.sid,(e.cat||'').toLowerCase(),(e.prod||'').toLowerCase(),(e.unit||'').toLowerCase(),e.price,e.cur].join('|');const r=g[k]||(g[k]={e,qty:0,tva:0,amt:0,n:0});r.qty+=e.qty;r.tva+=e.tva;r.amt+=e.amount;r.n++});
-    return Object.values(g).sort((a,b)=>sn(a.e.sid).localeCompare(sn(b.e.sid))||(a.e.cat||'').localeCompare(b.e.cat||'')||(a.e.prod||'').localeCompare(b.e.prod||'')).map(r=>{const e=r.e;return {kind:'white',v:[sn(e.sid),e.cat||'',(e.prod||'')+(r.n>1?' ('+r.n+' entries)':''),r.qty,e.unit||'',e.cur||'',e.price,r.tva,r.amt]}});
-  };
-  const cols=[['Supplier',26,null,'center'],['Category',20,null,'center'],['Product',30,null,'left'],['Quantity',12,QF,'center'],['Unit',10,null,'center'],['Currency',11,null,'center'],['Price',16,NF,'right'],['TVA',16,NF,'right'],['Total with TVA',20,NF,'right']];
   const wb=new ExcelJS.Workbook();wb.creator='Supplier Ledger';wb.created=new Date();
-  xlTable(wb,xlName('All Categories'),cols,group(all),null,9);
-  const catList=[...S.cats];all.forEach(e=>{if(!catList.includes(catOf(e)))catList.push(catOf(e))});
-  catList.forEach(c=>{const l=all.filter(e=>catOf(e)===c);if(l.length)xlTable(wb,xlName(c),cols,group(l),null,9)});
+  const sn=id=>(S.suppliers.find(s=>s.id===id)||{name:'(deleted)'}).name;
+  const purchases=S.entries.filter(e=>e.type==='purchase').sort((a,b)=>sn(a.sid).localeCompare(sn(b.sid))||(a.date<b.date?-1:a.date>b.date?1:0));
+  const cols=[['Date',12,'dd-mm-yyyy','center'],['Supplier',26,null,'center'],['Invoice / Ref',16,null,'center'],['Category',18,null,'center'],['Product',28,null,'left'],['Quantity',12,QF,'center'],['Unit',9,null,'center'],['Currency',10,null,'center'],['Unit Price',15,NF,'right'],['TVA %',9,'auto','center'],['TVA Amount',15,NF,'right'],['Transport',14,NF,'right'],['Total with TVA',18,NF,'right']];
+  const mk=l=>l.map(e=>({kind:'white',v:[xlDate(e.date),sn(e.sid),e.inv||'',e.cat||'NO CATEGORY',e.prod||'',e.qty,e.unit||'',e.cur||'',e.price,e.tvaPct,e.tva,e.transport||0,e.amount]}));
+  const catOf=e=>e.cat||'NO CATEGORY';
+  const catList=[...S.cats];purchases.forEach(e=>{if(!catList.includes(catOf(e)))catList.push(catOf(e))});
+  xlTable(wb,xlName('All Categories'),cols,mk(purchases),null,13);
+  catList.forEach(c=>xlTable(wb,xlName(c),cols,mk(purchases.filter(e=>catOf(e)===c)),null,13));
   await xlSave(wb,'supplier-ledger-categories');
 }
 
@@ -559,24 +531,6 @@ async function downloadCategoryExcel(){
 function exp(){const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S));a.download='supplier-ledger-backup.json';a.click()}
 function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.suppliers||!d.entries)throw 0;S=d;normalizeState();save();hasForm=false;go(page)}catch(e){alert('That file is not a valid backup.')}};r.readAsText(f)}
 document.addEventListener('click',e=>{document.querySelectorAll('.search-select.open').forEach(box=>{if(!box.contains(e.target))box.classList.remove('open')});document.querySelectorAll('.menu.open').forEach(m=>{if(!m.parentElement.contains(e.target))m.classList.remove('open')})});
-/* ---------- Supplier list: keep each row on one line by shrinking text only when needed ---------- */
-function fitItems(){
-  document.querySelectorAll('#sl .item').forEach(it=>{
-    it.classList.add('fit');let f=14;it.style.setProperty('--if',f+'px');
-    const sp=it.querySelector('span'),b=it.querySelector('b');if(!sp||!b)return;
-    const over=()=>b.offsetWidth+Math.min(sp.scrollWidth,sp.offsetWidth)+16>it.clientWidth||sp.scrollWidth>sp.clientWidth+1;
-    let guard=0;while(over()&&f>9&&guard++<30){f-=0.5;it.style.setProperty('--if',f+'px')}
-  });
-}
-/* ---------- Tables stretch down to the bottom of the screen (follows zoom, resize and scroll) ---------- */
-function sizeWraps(){
-  const vh=window.innerHeight;
-  document.querySelectorAll('.wrap').forEach(w=>{
-    if(!w.offsetParent)return;
-    const top=Math.max(w.getBoundingClientRect().top,0);
-    w.style.maxHeight=Math.max(240,vh-top-16)+'px';
-  });
-}
 /* ---------- Fit tables to the available width (shrinks text only when needed) ---------- */
 function fitTables(){
   document.querySelectorAll('.wrap').forEach(w=>{
@@ -587,21 +541,14 @@ function fitTables(){
       if(need<=have+1)break;
       f=Math.max(9.5,f*have/need*0.995);w.style.setProperty('--tf',f.toFixed(2)+'px');
     }
+    w.classList.toggle('scrollx',t.offsetWidth>w.clientWidth+1);
   });
 }
 (function(){
   const rl=renderLedger,rc=renderCat;
   renderLedger=function(){rl.apply(this,arguments);fitTables()};
   renderCat=function(){rc.apply(this,arguments);fitTables()};
-  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{fitTables();fitItems();sizeWraps()},60)});
-  const rsl=renderSupList;
-  renderSupList=function(){rsl.apply(this,arguments);fitItems();sizeWraps()};
-  const rcf=renderCat;
-  renderCat=function(){rcf.apply(this,arguments);sizeWraps()};
-  const rlf=renderLedger;
-  renderLedger=function(){rlf.apply(this,arguments);sizeWraps()};
-  let raf=0;const tick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;sizeWraps()})};
-  window.addEventListener('scroll',tick,{passive:true});
+  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(fitTables,60)});
 })();
 initShared();
 </script></body></html>
