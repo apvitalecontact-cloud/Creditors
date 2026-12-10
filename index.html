@@ -91,6 +91,30 @@ h2.t{margin:0;font-size:20px}
 .menu button{display:block;border:0;text-align:left;background:transparent;padding:10px 14px;border-radius:8px;width:100%;font-size:14px}
 .menu button:hover{background:var(--row)}
 #toast,.modal{font-size:14px}
+/* ---------- animations ---------- */
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes panelIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes ddIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes rowFlash{from{box-shadow:inset 0 0 0 100px rgba(37,99,235,.32)}to{box-shadow:inset 0 0 0 100px rgba(37,99,235,0)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+main{animation:pageIn .35s ease}
+#entryPanel{animation:panelIn .28s ease}
+.modal{animation:subtleFade .18s ease}
+.menu.open{animation:pop .14s ease;transform-origin:top right}
+.search-select.open .dd{animation:ddIn .14s ease}
+tr.flash td{animation:rowFlash 1.4s ease-out}
+.empty-state .ic{animation:floaty 3.2s ease-in-out infinite}
+button{transition:transform .12s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease}
+button:not(:disabled):active{transform:scale(.96)}
+button.pri:hover{background:var(--acc-hover);border-color:var(--acc-hover);box-shadow:0 4px 12px -4px rgba(37,99,235,.5)}
+button:not(.pri):not(.tab):hover{border-color:var(--acc)}
+.item{transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.item:hover{transform:translateX(3px)}.item:active{transform:scale(.99)}
+.themebtn:hover{transform:rotate(18deg)}
+td,th{transition:background-color .15s ease}
+tbody tr:hover td{transition:background-image .15s ease}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:700px){
 .tab,button{min-height:42px;padding:9px 14px}
 input,select{min-height:44px;font-size:16px}
@@ -379,7 +403,7 @@ function saveEntry(){
     e.sub=e.qty*e.price;e.tva=e.sub*e.tvaPct/100;e.amount=e.sub+e.tva+e.transport
   }else{e.desc=g('fdesc').trim();e.amount=+g('famt');if(!(e.amount>0)){m.textContent='Enter an amount.';return}}
   const i=S.entries.findIndex(x=>x.id===e.id);i>=0?S.entries[i]=e:S.entries.push(e);
-  syncCats();const wasEdit=!!editId;save();editId=null;hasForm=false;renderSup();
+  syncCats();const wasEdit=!!editId;window.flashId=e.id;setTimeout(()=>{window.flashId=null},1600);save();editId=null;hasForm=false;renderSup();
   $('ftype').value=type;typ();toast(wasEdit?'Entry updated ✓':'Entry saved ✓')
 }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);if(!e)return;editId=id;hasForm=true;renderSup();
@@ -414,7 +438,7 @@ function renderLedger(){
   const rows=shown.map(r=>{
     const e=r.e,p=r.p,d=r.d;
     const rc=e.type==='payment'?'pay':(['return','debitadj','creditadj'].includes(e.type)?'ret':'');
-    return `<tr class="${rc}"><td>${fd(e.date)}</td><td class="ty"><span class="bd ${e.type==='purchase'?'b-pur':e.type==='payment'?'b-pay':'b-ret'}">${TL[e.type]||e.type}</span></td><td>${esc(e.inv)}</td><td>${esc(e.cat)}</td><td class="pr">${esc(r.prod)}</td><td class="r">${r.c[5]}</td><td class="c mut">${esc(r.c[6])}</td><td class="c mut">${esc(e.cur)}</td><td class="r">${r.c[8]}</td><td class="r">${r.c[9]}</td><td class="r">${r.c[10]}</td><td class="r cr">${r.c[11]}</td><td class="r"><b>${r.c[12]}</b></td><td><span class="actions"><button class="more" aria-label="Transaction actions" onclick="toggleMenu(event,'m_${e.id}')">＋</button><span class="menu" id="m_${e.id}"><button onclick="editEntry('${e.id}')">Edit</button><button onclick="delEntry('${e.id}')">Delete</button></span></span></td></tr>`}).join('');
+    return `<tr class="${rc}${e.id===window.flashId?' flash':''}"><td>${fd(e.date)}</td><td class="ty"><span class="bd ${e.type==='purchase'?'b-pur':e.type==='payment'?'b-pay':'b-ret'}">${TL[e.type]||e.type}</span></td><td>${esc(e.inv)}</td><td>${esc(e.cat)}</td><td class="pr">${esc(r.prod)}</td><td class="r">${r.c[5]}</td><td class="c mut">${esc(r.c[6])}</td><td class="c mut">${esc(e.cur)}</td><td class="r">${r.c[8]}</td><td class="r">${r.c[9]}</td><td class="r">${r.c[10]}</td><td class="r cr">${r.c[11]}</td><td class="r"><b>${r.c[12]}</b></td><td><span class="actions"><button class="more" aria-label="Transaction actions" onclick="toggleMenu(event,'m_${e.id}')">＋</button><span class="menu" id="m_${e.id}"><button onclick="editEntry('${e.id}')">Edit</button><button onclick="delEntry('${e.id}')">Delete</button></span></span></td></tr>`}).join('');
   $('led').innerHTML=shown.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Invoice / ref</th><th>Category</th><th>Product</th><th class="r">Quantity</th><th class="c">Unit</th><th class="c">Cur</th><th class="r">Price</th><th class="r">TVA</th><th class="r">Debit</th><th class="r">Payment / credit</th><th class="r">Balance</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:(recs.length?'<div class="empty">No entries match your search or filters.</div>':'<div class="empty-state"><div class="ic">🧾</div><b>No entries yet for this supplier</b>Click “＋ Add Entry” above to record the first purchase or payment.</div>');
   const n=ledActive(),fb=$('filtBtn'),cb=$('ledClear');
   if(fb)fb.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:6px"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" fill="currentColor"/></svg>Filter'+(n?` (${n})`:'')
