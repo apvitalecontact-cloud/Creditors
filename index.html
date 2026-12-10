@@ -423,4 +423,337 @@
   <nav class="tabs">
     <button class="tab on" id="t-dashboard" onclick="go('dashboard')">Dashboard</button>
     <button class="tab" id="t-suppliers" onclick="go('suppliers')">Suppliers</button>
-    <button class="tab" id="t-categories" onclick="go('categories')">P|
+    <button class="tab" id="t-categories" onclick="go('categories')">Purchases by Category</button>
+  </nav>
+
+  <div class="header-actions">
+    <button class="themebtn" id="themebtn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+    <button class="btn primary" onclick="quickAdd()">＋ New Entry</button>
+    <button class="btn" onclick="downloadExcel()">📊 Excel</button>
+    <button class="btn" onclick="downloadCSV()">📄 CSV</button>
+    <button class="btn" onclick="window.print()">🖨 Print</button>
+  </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="view-dashboard">
+    <div class="page-header">
+      <h2>Overview</h2>
+    </div>
+    <div id="dashboard-stats" class="stats-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="page-header" style="margin-bottom:10px"><h3 style="margin:0">Recent Transactions</h3></div>
+        <div id="dashboard-recent"></div>
+      </div>
+      <div class="card">
+        <div class="page-header" style="margin-bottom:10px"><h3 style="margin:0">Suppliers</h3></div>
+        <div id="dashboard-suppliers"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUPPLIERS -->
+  <section id="view-suppliers">
+    <div class="page-header">
+      <h2>Suppliers</h2>
+      <div class="add-bar">
+        <input id="ns" placeholder="New supplier name" onkeydown="if(event.key==='Enter')addSup()">
+        <button class="btn primary" onclick="addSup()">Add</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card" style="min-height:0">
+        <div id="sl"></div>
+      </div>
+      <div class="card" id="sr" style="min-height:0"></div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section id="view-categories" hidden>
+    <div class="page-header">
+      <h2>Purchases by Category</h2>
+    </div>
+    <div class="card" id="cl"></div>
+    <div class="card" id="cr"></div>
+  </section>
+</main>
+
+<input type="file" id="imp" accept=".json" hidden onchange="imp(this)">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>
+/* ---------- Zoom & theme (device-only, not synced) ---------- */
+const UIK='supplier-ledger-ui';
+let UI={theme:''};
+try{UI=Object.assign(UI,JSON.parse(localStorage.getItem(UIK))||{})}catch(e){}
+const saveUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}};
+function curTheme(){return UI.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function applyTheme(){const t=curTheme();document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('themebtn');if(b){b.textContent=t==='dark'?'☀':'☾';b.title=t==='dark'?'Switch to light theme':'Switch to dark theme'}}
+function toggleTheme(){UI.theme=curTheme()==='dark'?'light':'dark';applyTheme();saveUI()}
+applyTheme();
+
+const KEY='supplier-ledger-v1';
+const SUPABASE_URL='https://tylwxpuarmkdbrhgiztb.supabase.co';
+const SUPABASE_KEY='sb_publishable_B6j8kX4ZSa55zidjzQPsqw_Yr9Pn34e';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let S=null;
+let localSaved=false;
+try{S=JSON.parse(localStorage.getItem(KEY));localSaved=!!(S&&S.suppliers&&S.entries)}catch(e){}
+
+const defaultState=()=>({
+  suppliers:[],
+  cats:['RAW MATERIAL','FIXED ASSET','SPARE PARTS','LABORATORY','CHEMICAL','OTR TICKETS','FINISHED GOODS','NO CATEGORY'],
+  units:['PCS','CTN','KG','LTR'],
+  curs:['XOF','USD','EUR'],
+  entries:[],
+  sel:null,
+  csel:''
+});
+if(!S||!S.suppliers)S=defaultState();
+
+let writeTimer=null;
+let remoteReady=false;
+let applyingRemote=false;
+
+const DEFAULT_CATS=['RAW MATERIAL','FIXED ASSET','SPARE PARTS','LABORATORY','CHEMICAL','OTR TICKETS','FINISHED GOODS','NO CATEGORY'];
+function syncCats(){
+  const used=[];
+  (S.entries||[]).forEach(e=>{const c=(e.cat||'').trim();if(c&&!DEFAULT_CATS.includes(c.toUpperCase())&&!used.includes(c))used.push(c)});
+  S.cats=[...DEFAULT_CATS,...used.sort()];
+}
+function normalizeState(){
+  S.units=S.units||['PCS','CTN','KG','LTR'];
+  S.curs=(S.curs||[]).map(c=>c==='XOF'?'CFA':c);
+  S.entries=S.entries||[];
+  syncCats();
+  S.entries.forEach(e=>{if(e.cur==='XOF')e.cur='CFA'});
+  ['CFA','USD','EUR','AED'].forEach(c=>{if(!S.curs.includes(c))S.curs.push(c)});
+  if(S.sel&&!S.suppliers.some(s=>s.id===S.sel))S.sel=S.suppliers[0]?.id||null;
+  if(!S.suppliers.length)S.sel=null;
+  S.csel='';
+}
+
+const save=()=>{
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!remoteReady||applyingRemote)return;
+  clearTimeout(writeTimer);
+  writeTimer=setTimeout(async()=>{
+    writeTimer=null;
+    const snapshot=JSON.parse(JSON.stringify(S));
+    const {error}=await sb.from('supplier_ledger_state').upsert({
+      id:1,data:snapshot,updated_at:new Date().toISOString()
+    });
+    if(error)console.error('Shared ledger save failed:',error);
+  },350);
+};
+
+async function initShared(){
+  try{
+    const {data,error}=await sb.from('supplier_ledger_state')
+      .select('data').eq('id',1).single();
+    if(error)throw error;
+
+    const remote=data&&data.data;
+    if(remote&&Array.isArray(remote.suppliers)&&Array.isArray(remote.entries)){
+      S=remote;
+    }else if(!localSaved){
+      S=defaultState();
+    }
+
+    normalizeState();
+    remoteReady=true;
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+
+    if(!remote||!Array.isArray(remote.suppliers)||!Array.isArray(remote.entries)){
+      const {error:seedError}=await sb.from('supplier_ledger_state').upsert({
+        id:1,data:S,updated_at:new Date().toISOString()
+      });
+      if(seedError)throw seedError;
+    }
+
+    go('dashboard');
+
+    sb.channel('supplier-ledger-live')
+      .on('postgres_changes',{
+        event:'*',schema:'public',table:'supplier_ledger_state',filter:'id=eq.1'
+      },payload=>{
+        const incoming=payload.new&&payload.new.data;
+        if(!incoming||!Array.isArray(incoming.suppliers)||!Array.isArray(incoming.entries))return;
+        if(writeTimer)return;
+        if(JSON.stringify(incoming)===JSON.stringify(S))return;
+        applyingRemote=true;
+        S=incoming;
+        normalizeState();
+        try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+        applyingRemote=false;
+        renderCurrentView();
+      })
+      .subscribe();
+  }catch(error){
+    console.error('Shared ledger connection failed:',error);
+    normalizeState();
+    go('dashboard');
+    alert('Could not connect to the shared ledger. Check your Supabase table permissions and internet connection. Details are in the browser console.');
+  }
+};
+
+const $=id=>document.getElementById(id);
+let toastT=null;
+function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=d=>d?d.split('-').reverse().join('-'):'';
+const TL={purchase:'Purchase',payment:'Payment',debitadj:'Debit Adjustment',creditadj:'Credit Adjustment',return:'Return'};
+const isDr=e=>e.type==='purchase'||e.type==='debitadj';
+let editId=null,page=1,hasForm=false;
+function arm(b,fn){if(b.dataset.a){fn();return}b.dataset.a=1;const t=b.textContent;b.textContent='Click again to confirm';setTimeout(()=>{delete b.dataset.a;b.textContent=t},3000)}
+function sums(list,f){const o={};list.forEach(e=>{o[e.cur]=(o[e.cur]||0)+f(e)});return o}
+function cs(o,empty){const k=Object.keys(o).filter(c=>Math.abs(o[c])>0.004);return k.length?k.map(c=>`<span class="${o[c]>0?'owe':'ex'}">${c} ${fmt(o[c])}</span>`).join('<br>'):(empty||'0.00')}
+function bal(sid){return sums(S.entries.filter(e=>e.sid===sid),e=>isDr(e)?e.amount:-e.amount)}
+function ensure(list,v){v=(v||'').trim();if(v&&!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v);return v}
+
+function go(view){
+  page=view==='suppliers'?1:(view==='categories'?2:0);
+  document.querySelectorAll('section').forEach(s=>s.hidden=true);
+  const v=$('view-'+view);
+  if(v)v.hidden=false;
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.classList.remove('on');
+  });
+  const activeTab={'dashboard':'t-dashboard','suppliers':'t-suppliers','categories':'t-categories'}[view];
+  if(activeTab)$(activeTab).classList.add('on');
+
+  renderCurrentView();
+}
+
+function renderCurrentView(){
+  if(page===0)renderDashboard();
+  else if(page===1)renderSup();
+  else if(page===2)renderCat();
+}
+
+/* ---------- Dashboard ---------- */
+function renderDashboard(){
+  const totalSup=S.suppliers.length;
+  const totalEntries=S.entries.length;
+  const allBal=balAll();
+  const totalDue=Object.values(allBal).reduce((a,b)=>a+b,0);
+
+  $('dashboard-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Suppliers</div><div class="stat-value">${totalSup}</div></div>
+    <div class="stat-card"><div class="stat-label">Transactions</div><div class="stat-value">${totalEntries}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Balance</div><div class="stat-value danger">${fmt(totalDue)}</div></div>
+    <div class="stat-card"><div class="stat-label">Last Entry</div><div class="stat-value">${lastEntryDate()}</div></div>
+  `;
+
+  // Recent transactions
+  const recs=ledRecsAll().slice(0,8);
+  const recentBox=$('dashboard-recent');
+  if(recs.length){
+    recentBox.innerHTML=recs.map(r=>{
+      const e=r.e;
+      const sn=(S.suppliers.find(s=>s.id===e.sid)||{name:'(deleted)'}).name;
+      const dr=isDr(e);
+      return `<div class="recent-row">
+        <div class="recent-info"><div class="recent-name">${esc(sn)}</div><div class="recent-meta">${TL[e.type]||e.type} • ${fd(e.date)}</div></div>
+        <div class="recent-amount ${dr?'danger':'success'}">${dr?'+':'-'} ${fmt(e.amount)} ${esc(e.cur)}</div>
+      </div>`;
+    }).join('');
+  }else{
+    recentBox.innerHTML='<div class="empty-state"><div class="ic">🧾</div><b>No recent transactions</b>Add your first entry to see activity here.</div>';
+  }
+
+  // Top suppliers by balance
+  const supBox=$('dashboard-suppliers');
+  const supList=[...S.suppliers].sort((a,b)=>(balAll()[b.id]||0)-(balAll()[a.id]||0)).slice(0,6);
+  if(supList.length){
+    supBox.innerHTML=supList.map(s=>{
+      const b=balAll()[s.id]||0;
+      return `<div class="sup-row">
+        <div><div class="sup-name">${esc(s.name)}</div><div class="sup-mut">${fmt(b)} total due</div></div>
+        <div class="${b>0?'danger':'success'}">${b>0?'+':'-'} ${fmt(Math.abs(b))}</div>
+      </div>`;
+    }).join('');
+  }else{
+    supBox.innerHTML='<div class="empty-state"><div class="ic">🏢</div><b>No suppliers yet</b>Add suppliers on the Suppliers tab.</div>';
+  }
+}
+
+function balAll(){
+  const o={};
+  S.suppliers.forEach(s=>{const b=bal(s.id);Object.keys(b).forEach(c=>{o[c]=(o[c]||0)+(b[c]||0)})});
+  return o;
+}
+function lastEntryDate(){
+  if(!S.entries.length)return '—';
+  const dates=S.entries.map(e=>e.date).sort();
+  return fd(dates[dates.length-1]);
+}
+function ledRecsAll(){
+  return S.entries.map((e,i)=>({e,i})).sort((a,b)=>a.e.date<b.e.date?-1:a.e.date>b.e.date?1:a.i-b.i).map(x=>x.e);
+}
+
+/* ---------- Suppliers ---------- */
+function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';save();go('suppliers');toast('Supplier added ✓')}
+function pick(id){S.sel=id;window.ledQuery='';window.ledF={};editId=null;hasForm=false;save();go('suppliers')}
+function renameSup(v){const s=S.suppliers.find(x=>x.id===S.sel);if(s&&v.trim()){s.name=v.trim();save();renderSupList()}}
+function delSup(){S.entries=S.entries.filter(e=>e.sid!==S.sel);syncCats();S.suppliers=S.suppliers.filter(s=>s.id!==S.sel);S.sel=S.suppliers[0]?S.suppliers[0].id:null;save();hasForm=false;go('suppliers')}
+function renderSupList(){
+  const sl=$('sl');
+  if(!S.suppliers.length){
+    sl.innerHTML='<div class="empty-state"><div class="ic">🏢</div><b>No suppliers yet</b>Type a name below and press Add.</div>';
+  }else{
+    sl.innerHTML=S.suppliers.map(s=>`<div class="item ${s.id===S.sel?'on':''}" onclick="pick('${s.id}')"><span>${esc(s.name)}</span><b>${cs(bal(s.id))}</b></div>`).join('');
+  }
+  const b=$('bal');if(b){const x=bal(S.sel);b.innerHTML=cs(x);b.className=Object.keys(x).some(c=>Math.abs(x[c])>0.004)?'':'z'}
+}
+function renderSup(){
+  renderSupList();
+  const s=S.suppliers.find(x=>x.id===S.sel);
+  if(!s){$('sr').innerHTML='<div class="empty-state"><div class="ic">📒</div><b>Welcome to your Supplier Ledger</b>Add your first supplier using the box on the left to start recording purchases and payments.</div>';return}
+  $('sr').innerHTML=`<div class="top" style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:10px"><span class="supplier-title" style="font-size:20px;font-weight:700">${esc(s.name)}</span><button class="btn primary" onclick="toggleEntry()">${hasForm?'− Close Entry':'＋ Add Entry'}</button></div>
+      <span class="actions"><button class="more" aria-label="Supplier actions" onclick="toggleMenu(event,'supmenu')">＋</button><span class="menu" id="supmenu"><button onclick="editSupplier()">Edit</button><button class="danger" onclick="deleteSupplier()">Delete</button></span></span>
+    </div>
+    <div class="big" style="text-align:left"><span class="mut">Balance owed</span><div id="bal" style="font-size:22px;font-weight:700;color:var(--warn)"></div></div>
+  </div>
+  <div class="form-head" id="formHead" ${hasForm?'':'hidden'}><b>Entry details</b></div>
+  <div class="form-panel" id="entryPanel" ${hasForm?'':'hidden'}>
+  <div class="form" id="f">
+    <div><label>Date</label><input type="date" id="fdte"></div>
+    <div><label>Entry type</label><select id="ftype" onchange="typ()"><option value="purchase">Purchase</option><option value="payment">Payment</option><option value="return">Return</option><option value="debitadj">Debit Adjustment</option><option value="creditadj">Credit Adjustment</option></select></div>
+    <div><label>Invoice / reference</label><input id="finv"></div>
+    <div class="po"><label>Category</label><div class="search-select" id="fcat_box"><input id="fcat_search" placeholder="Search category..." autocomplete="off" oninput="searchOptions('cat')" onfocus="this.select();searchOptions('cat',true)" onkeydown="optionKey(event,'cat')" onblur="commitOption('cat')"><div class="dd" id="fcat_dd"></div><select id="fcat" hidden></select></div></div>
+    <div class="po"><label>Product</label><div class="search-select" id="fprod_box"><input id="fprod_search" placeholder="Search product..." autocomplete="off" oninput="searchOptions('prod')" onfocus="searchOptions('prod')" onkeydown="optionKey(event,'prod')" onblur="commitOption('prod')"><div class="dd" id="fprod_dd"></div><select id="fprod" hidden></select></div></div>
+    <div class="po"><label>Quantity</label><input type="number" id="fqty" min="0" step="any" oninput="pv()"></div>
+    <div class="po"><label>Unit</label><div class="search-select" id="funit_box"><input id="funit_search" placeholder="Search unit..." autocomplete="off" oninput="searchOptions('unit')" onfocus="searchOptions('unit')" onkeydown="optionKey(event,'unit')" onblur="commitOption('unit')"><div class="dd" id="funit_dd"></div><select id="funit" hidden></select></div></div>
+    <div class="po"><label>Price before TVA</label><input type="number" id="fprice" min="0" step="any" oninput="pv()"></div>
+    <div class="po"><label>TVA %</label><input type="number" id="ftva" value="18" min="0" step="any" oninput="pv()"></div>
+    <div class="po"><label>Transport / Freight</label><input type="number" id="ftransport" min="0" step="any" value="0" oninput="pv()"></div>
+    <div class="pd"><label>Description</label><input id="fdesc" placeholder="Optional note" autocomplete="off"></div>
+    <div><label>Currency</label><div class="search-select" id="fcur_box"><input id="fcur_search" placeholder="Search currency..." autocomplete="off" oninput="searchOptions('cur')" onfocus="this.select();searchOptions('cur',true)" onkeydown="optionKey(event,'cur')" onblur="commitOption('cur')"><div class="dd" id="fcur_dd"></div><select id="fcur" hidden></select></div></div>
+    <div class="pa"><label>Amount</label><input type="number" id="famt" min="0" step="any"></div>
+    <div class="form-actions"><button id="fcancel" onclick="cancelEdit()" hidden>Cancel</button><button class="btn primary" id="fsave" onclick="saveEntry()">Save entry</button></div>
+  </div></div>
+  <p class="pre" id="pre" ${hasForm?'':'hidden'}></p>
+  <p class="msg" id="msg" ${hasForm?'':'hidden'}></p>
+  <div class="ledbar" style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+    <input id="ledSearch" placeholder="Search date, type, invoice, category, product, unit, amount..." value="${esc(window.ledQuery||'')}" oninput="window.ledQuery=this.value;renderLedger()">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="filtBtn" onclick="openFilter()">Filter</button>
+      <button id="ledClear" onclick="ledClear()" hidden>Clear</button>
+    </div>
+  </div>
+  <div class="wrap" id="led" style="margin-top:10px"></div>`;
+  ['cat','unit','prod','cur'].forEach(fill);applySupDefaults(s.id);$('fdte').value=new Date().toISOString().slice(0,10);typ();renderLedger();renderSupList();
+}
+function supDefaults(sid){
+  const l=S.entries|
