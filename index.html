@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Supplier Ledger</title>
 <style>
-:root{--bg:#f1f5f9;--card:#ffffff;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;--acc:#1e3a8a;--acc-hover:#1e40af;--on:#ffffff;--warn:#b91c1c;--row:#f8fafc;--in:#ffffff;--head:#eef2ff;--payBg:#f0fdf4;--payInk:#15803d;--retBg:#fefce8;--retInk:#92400e;--radius:12px;color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#14532d;--payInk:#4ade80;--retBg:#451a03;--retInk:#fcd34d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#14532d;--payInk:#4ade80;--retBg:#451a03;--retInk:#fcd34d;color-scheme:dark}
+:root{--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--mut:#475569;--line:#e2e8f0;--acc:#2563eb;--acc-hover:#1d4ed8;--on:#ffffff;--warn:#dc2626;--row:#f1f5f9;--in:#ffffff;--head:#eef2ff;--payBg:#f0fdf4;--payInk:#16a34a;--retBg:#fefce8;--retInk:#a16207;--radius:12px;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#062514;--payInk:#4ade80;--retBg:#2d1400;--retInk:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#062514;--payInk:#4ade80;--retBg:#2d1400;--retInk:#fbbf24;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-overflow-scrolling:touch}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -78,7 +78,7 @@ h3{margin:20px 0 8px;font-size:15px}
 [hidden]{display:none!important}
 .cb{position:relative}
 .cb::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mut)}
-.dd{position:absolute;z-index:50;left:0;right:0;bottom:100%;top:auto;margin-bottom:8px;min-width:170px;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.14)}
+.dd{position:absolute;z-index:50;left:0;right:0;top:100%;bottom:auto;margin-top:8px;width:100%;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.14)}
 .search-select{position:relative}
 .search-select input{width:100%;cursor:text}
 .search-select .dd{display:none}
@@ -348,7 +348,7 @@ function renderSup(){
   lists();renderSupList();
   const s=S.suppliers.find(x=>x.id===S.sel);
   if(!s){$('sr').innerHTML='<div class="empty-state"><div class="ic">📒</div><b>Welcome to your Supplier Ledger</b>Add your first supplier using the box on the left to start recording purchases and payments.</div>';return}
-  $('sr').innerHTML=`<div class="top"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="supplier-title">${esc(s.name)}</span><button class="pri" onclick="toggleEntry()">${hasForm?'− Close Entry':'＋ Add Entry'}</button><div class="sup-actions"><button class="sup-btn edit" onclick="editSupplier()">✎ Edit Supplier</button><button class="sup-btn del" onclick="deleteSupplier()">🗑 Delete Supplier</button></div></div><div class="big"><span class="mut">Balance owed</span><div id="bal"></div></div></div>
+  $('sr').innerHTML=`<div class="top"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="supplier-title">${esc(s.name)}</span><button class="pri" onclick="toggleEntry()">${hasForm?'− Close Entry':'＋ Add Entry'}</button><span class="actions"><button class="more" aria-label="Supplier actions" onclick="toggleMenu(event,'supmenu')">＋</button><span class="menu" id="supmenu"><button onclick="editSupplier()">Edit</button><button onclick="deleteSupplier()">Delete</button></span></span></div><div class="big"><span class="mut">Balance owed</span><div id="bal"></div></div></div>
 <div class="form-head" id="formHead" ${hasForm?'':'hidden'}><b>Entry details</b></div><div class="form-panel" id="entryPanel" ${hasForm?'':'hidden'}>
 <div class="form" id="f">
 <div><label>Date</label><input type="date" id="fdte"></div>
