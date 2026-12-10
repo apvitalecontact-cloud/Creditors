@@ -4,7 +4,7 @@
 <title>Supplier Ledger</title>
 <style>
 :root{--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--mut:#475569;--line:#e2e8f0;--acc:#2563eb;--acc-hover:#1d4ed8;--on:#ffffff;--warn:#dc2626;--row:#f1f5f9;--in:#ffffff;--head:#eef2ff;--payBg:#f0fdf4;--payInk:#16a34a;--retBg:#fefce8;--retInk:#a16207;--radius:12px;color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#062514;--payInk:#4ade80;--retBg:#2d1400;--retInk:#fbbf24;color-scheme:dark}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#064e3b;--payInk:#86efac;--retBg:#7c2d12;--retInk:#fcd34d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0b1120;--card:#121926;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--acc:#3b82f6;--acc-hover:#60a5fa;--on:#0b1120;--warn:#f87171;--row:#172130;--in:#0f172a;--head:#1e3a8a;--payBg:#062514;--payInk:#4ade80;--retBg:#2d1400;--retInk:#fbbf24;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-overflow-scrolling:touch}
@@ -78,7 +78,7 @@ h3{margin:20px 0 8px;font-size:15px}
 [hidden]{display:none!important}
 .cb{position:relative}
 .cb::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mut)}
-.dd{position:absolute;z-index:50;left:0;right:0;top:100%;bottom:auto;margin-top:8px;width:100%;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.14)}
+.dd{position:absolute;z-index:10000;left:0;right:0;top:100%;bottom:auto;margin-top:8px;width:100%;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.14)}
 .search-select{position:relative}
 .search-select input{width:100%;cursor:text}
 .search-select .dd{display:none}
@@ -109,7 +109,7 @@ h2.t{margin:0;font-size:20px}
 .empty-state b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
 .actions{position:relative;display:inline-flex;align-items:center}
 .more{width:34px;height:34px;padding:0;border-radius:10px;font-size:18px;line-height:1}
-.menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:50;min-width:140px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.15)}
+.menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:10000;min-width:140px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.15)}
 .menu.open{display:block}
 .menu button{border:0;text-align:left;background:transparent;padding:10px 14px;border-radius:10px;font:inherit;cursor:pointer;width:100%;text-align:left}
 .menu button:hover{background:var(--row)}
@@ -386,7 +386,7 @@ function applySupDefaults(sid){
   if(d.tva!==null)$('ftva').value=d.tva;
 }
 function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
-function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});$(id).classList.toggle('open')}
+function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});const m=$(id);m.classList.toggle('open');if(m.classList.contains('open')){const r=ev.currentTarget.getBoundingClientRect();m.style.position='fixed';m.style.left=r.left+'px';m.style.top=(r.bottom+8)+'px';m.style.width=(r.width||140)+'px';}else{m.style.position='';m.style.left='';m.style.top='';m.style.width='';}}
 function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;const n=prompt('Edit supplier name:',s.name);if(n&&n.trim()){s.name=n.trim();save();renderSup()}}
 async function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;if(!await customConfirm(`Delete supplier ${s.name} and all its transactions?`))return;delSup()}
 function renderBal(){}
