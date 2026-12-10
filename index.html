@@ -313,7 +313,7 @@ function searchOptions(k,showAll){
   let html=needCat(k)?'<div class="empty-option">Choose a category first to see its products</div>':matches.map(x=>`<div class="o" onmousedown="event.preventDefault()" onclick="chooseOption('${k}',decodeURIComponent('${encodeURIComponent(x)}') )">${esc(x)}</div>`).join('');
   if(q&&!matches.some(x=>String(x).toLowerCase()===q))html+=`<div class="o nw" onmousedown="event.preventDefault()" onclick="chooseOption('${k}',decodeURIComponent('${encodeURIComponent(input.value.trim())}'),true)">＋ New ${NEWT[k].replace(/^New /,'')} “${esc(input.value.trim())}”</div>`;
   if(!html)html='<div class="empty-option">No matches</div>';
-  dd.innerHTML=html;box.classList.add('open');
+    dd.innerHTML=html;box.classList.add('open');   const r=input.getBoundingClientRect();   dd.style.position='fixed';   dd.style.left=r.left+'px';   dd.style.top=(r.bottom+8)+'px';   dd.style.width=r.width+'px';   dd.style.maxHeight='260px'; }
 }
 function chooseOption(k,v,isNew=false){
   v=String(v||'').trim();if(!v)return;
