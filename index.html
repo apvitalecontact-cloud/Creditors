@@ -173,6 +173,16 @@ h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 /* ---------- typography: Aptos first, crisp rendering ---------- */
 body{font-family:Aptos,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-variant-numeric:tabular-nums;font-kerning:normal}
 table,.item b,.big div,td,th{font-variant-numeric:tabular-nums lining-nums}
+/* ---------- notification popups ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:30000;width:min(460px,92vw);pointer-events:none}
+.toast{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);box-shadow:0 14px 34px -10px rgba(16,24,40,.4);font-size:14px;font-weight:500;animation:toastUp .28s cubic-bezier(.2,.8,.2,1)}
+.toast.out{animation:toastOut .22s ease forwards}
+.toast .ti{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--acc);color:var(--on)}
+.toast .tm{min-width:0;overflow-wrap:anywhere}
+.t-ok{border-left-color:var(--payInk)}.t-ok .ti{background:var(--payInk)}
+.t-err,.t-del{border-left-color:var(--warn)}.t-err .ti,.t-del .ti{background:var(--warn)}
+@keyframes toastUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
 </style></head><body>
 <header><h1>Supplier Ledger</h1>
 <div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Suppliers</button><button class="tab" id="t2" onclick="go(2)">Purchases by category</button></div>
@@ -255,7 +265,7 @@ const save=()=>{
     const {error}=await sb.from('supplier_ledger_state').upsert({
       id:1,data:snapshot,updated_at:new Date().toISOString()
     });
-    if(error)console.error('Shared ledger save failed:',error);
+    if(error){console.error('Shared ledger save failed:',error);toast('Could not sync to the shared ledger. Check your connection.','err',6000)}
   },350);
 };
 
@@ -297,7 +307,7 @@ async function initShared(){
         S=incoming;
         normalizeState();
         try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-        applyingRemote=false;
+        applyingRemote=false;toast('Ledger updated by another user','info');
         if(page===1){
           if(hasForm){renderSupList();renderLedger()}else{renderSup()}
         }else{renderCat()}
@@ -313,7 +323,7 @@ async function initShared(){
 
 const $=id=>document.getElementById(id);
 let toastT=null;
-function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+function toast(msg,type='ok',ms=3400){let c=$('toasts');if(!c){c=document.createElement('div');c.id='toasts';c.setAttribute('role','status');c.setAttribute('aria-live','polite');document.body.appendChild(c)}const t=document.createElement('div');t.className='toast t-'+type;t.innerHTML='<span class="ti">'+({ok:'✓',err:'!',del:'✕',info:'i'}[type]||'✓')+'</span><span class="tm"></span>';t.querySelector('.tm').textContent=msg;c.appendChild(t);while(c.children.length>3)c.firstChild.remove();const kill=()=>{if(t.classList.contains('out'))return;t.classList.add('out');setTimeout(()=>t.remove(),230)};t.onclick=kill;setTimeout(kill,ms)}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -391,7 +401,7 @@ function selChg(s){/* retained for compatibility */}
 
 
 /* ---------- Suppliers ---------- */
-function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';window.newSupId=id;setTimeout(()=>{window.newSupId=null},900);save();hasForm=false;renderSup();swapAnim('sr');toast('Supplier added ✓')}
+function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';window.newSupId=id;setTimeout(()=>{window.newSupId=null},900);save();hasForm=false;renderSup();swapAnim('sr');toast('Supplier added · '+n,'ok')}
 function pick(id){S.sel=id;window.ledQuery='';window.ledF={};editId=null;hasForm=false;save();renderSup();swapAnim('sr')}
 function renameSup(v){const s=S.suppliers.find(x=>x.id===S.sel);if(s&&v.trim()){s.name=v.trim();save();renderSupList()}}
 function delSup(){S.entries=S.entries.filter(e=>e.sid!==S.sel);syncCats();S.suppliers=S.suppliers.filter(s=>s.id!==S.sel);S.sel=S.suppliers[0]?S.suppliers[0].id:null;save();hasForm=false;renderSup()}
@@ -439,30 +449,30 @@ function applySupDefaults(sid){
 }
 function toggleEntry(){hasForm=!hasForm;const pnl=$('entryPanel');if(hasForm){pnl.hidden=false;pnl.classList.remove('closing')}else{pnl.classList.add('closing');setTimeout(()=>{if(!hasForm){pnl.hidden=true;pnl.classList.remove('closing')}},200)}['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
 function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});const m=$(id);m.classList.toggle('open');if(!m.classList.contains('open'))return;const r=ev.currentTarget.getBoundingClientRect();m.style.position='fixed';m.style.right='auto';const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=((r.bottom+h+12>innerHeight&&r.top>h+12)?r.top-h-6:r.bottom+6)+'px'}
-async function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));const n=await customPrompt('Edit supplier name',s.name);if(n&&n.trim()&&n.trim()!==s.name){s.name=n.trim();save();renderSup();toast('Supplier updated ✓')}}
-async function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!await customConfirm(`Delete supplier ${s.name} and all its transactions?`))return;const it=document.querySelector('#sl .item.on');if(it){it.classList.add('rowOut');await new Promise(r=>setTimeout(r,320))}delSup();swapAnim('sr')}
+async function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));const n=await customPrompt('Edit supplier name',s.name);if(n&&n.trim()&&n.trim()!==s.name){const old=s.name;s.name=n.trim();save();renderSup();toast('Supplier renamed · '+old+' → '+s.name,'ok')}}
+async function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!await customConfirm(`Delete supplier ${s.name} and all its transactions?`))return;const it=document.querySelector('#sl .item.on');if(it){it.classList.add('rowOut');await new Promise(r=>setTimeout(r,320))}delSup();swapAnim('sr');toast('Supplier deleted · '+s.name,'del')}
 function renderBal(){}
 function typ(){const t=$('ftype').value,p=t==='purchase'||t==='return';$('f').classList.toggle('np',!p);document.querySelector('.pa').style.display=p?'none':'block';pv()}
 function pv(){const el=$('pre');if(!['purchase','return'].includes($('ftype').value)){el.textContent='';return}const q=+$('fqty').value||0,p=+$('fprice').value||0,t=+$('ftva').value||0,tr=+$('ftransport').value||0,sub=q*p;el.textContent=`Subtotal ${fmt(sub)} + TVA ${fmt(sub*t/100)} + Transport / Freight ${fmt(tr)} = ${fmt(sub*(1+t/100)+tr)} ${val('fcur')}`}
 function saveEntry(){
   const g=id=>$(id).value,type=g('ftype'),m=$('msg');m.textContent='';
   const e={id:editId||uid(),sid:S.sel,date:g('fdte'),type,inv:g('finv').trim(),cur:ensure(S.curs,val('fcur').toUpperCase())||'CFA'};
-  if(!e.date){m.textContent='Choose a date.';return}
+  if(!e.date){m.textContent='Choose a date.';toast('Choose a date.','err');return}
   if(type==='purchase'||type==='return'){
     e.cat=val('fcat')||'NO CATEGORY';e.prod=val('fprod');e.qty=+g('fqty');e.unit=ensure(S.units,val('funit'));e.price=+g('fprice');e.tvaPct=+g('ftva')||0;e.transport=+g('ftransport')||0;
-    if(!(e.qty>0)||!(e.price>=0)||g('fprice')===''){m.textContent='Enter quantity and price.';return}
+    if(!(e.qty>0)||!(e.price>=0)||g('fprice')===''){m.textContent='Enter quantity and price.';toast('Enter quantity and price.','err');return}
     e.sub=e.qty*e.price;e.tva=e.sub*e.tvaPct/100;e.amount=e.sub+e.tva+e.transport
-  }else{e.desc=g('fdesc').trim();e.amount=+g('famt');if(!(e.amount>0)){m.textContent='Enter an amount.';return}}
+  }else{e.desc=g('fdesc').trim();e.amount=+g('famt');if(!(e.amount>0)){m.textContent='Enter an amount.';toast('Enter an amount.','err');return}}
   const i=S.entries.findIndex(x=>x.id===e.id);i>=0?S.entries[i]=e:S.entries.push(e);
   syncCats();const wasEdit=!!editId;window.flashId=e.id;window.flashNew=!wasEdit;setTimeout(()=>{window.flashId=null},1600);save();editId=null;hasForm=false;renderSup();
-  $('ftype').value=type;typ();toast(wasEdit?'Entry updated ✓':'Entry saved ✓')
+  $('ftype').value=type;typ();toast((wasEdit?'Entry updated':'Entry saved')+' · '+((S.suppliers.find(x=>x.id===e.sid)||{}).name||'')+' · '+(TL[e.type]||e.type)+' · '+e.cur+' '+fmt(e.amount),'ok')
 }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);if(!e)return;editId=id;hasForm=true;renderSup();
   $('fdte').value=e.date;$('ftype').value=e.type;$('finv').value=e.inv||'';setv('cur',e.cur);typ();
   if(e.type==='purchase'||e.type==='return'){setv('cat',e.cat);setv('prod',e.prod);$('fqty').value=e.qty;setv('unit',e.unit);$('fprice').value=e.price;$('ftva').value=e.tvaPct;$('ftransport').value=e.transport||0;pv()}else {$('fdesc').value=e.desc||e.prod||'';$('famt').value=e.amount}
   $('fsave').textContent='Update entry';$('fcancel').hidden=false;$('f').scrollIntoView({block:'nearest'})}
 function cancelEdit(){editId=null;hasForm=false;renderSup()}
-async function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!await customConfirm('Delete this transaction?'))return;{const mm=$('m_'+id),tr=mm&&mm.closest('tr');if(tr){tr.classList.add('rowOut');await new Promise(r=>setTimeout(r,330))}}S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2();toast('Entry deleted')}
+async function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!await customConfirm('Delete this transaction?'))return;{const mm=$('m_'+id),tr=mm&&mm.closest('tr');if(tr){tr.classList.add('rowOut');await new Promise(r=>setTimeout(r,330))}}S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2();toast('Entry deleted · '+(TL[e.type]||e.type)+' · '+e.cur+' '+fmt(e.amount),'del')}
 function renderSup2(){renderLedger();renderSupList()}
 const LEDC=['Date','Type','Invoice / ref','Category','Product','Quantity','Unit','Cur','Price','TVA','Debit','Payment / credit','Balance'];
 window.ledQuery=window.ledQuery||'';window.ledF=window.ledF||{};
@@ -594,12 +604,12 @@ async function xlSave(wb,base){
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
     a.download=base+'-'+new Date().toISOString().slice(0,10)+'.xlsx';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  }catch(err){console.error(err);alert('Could not create the Excel file.')}
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Excel file downloaded','ok');
+  }catch(err){console.error(err);toast('Could not create the Excel file.','err')}
 }
 function downloadExcel(){
   if(!window.ExcelJS){alert('The Excel library could not load. Check your internet connection and try again.');return}
-  if(!S.entries.length){alert('There are no transactions to export yet.');return}
+  if(!S.entries.length){toast('There are no transactions to export yet.','err');return}
   page===2?downloadCategoryExcel():downloadSupplierExcel();
 }
 const NF='#,##0.00',BF='#,##0.00;[Red]-#,##0.00',QF='auto';
@@ -635,7 +645,7 @@ async function downloadCategoryExcel(){
   const sn=id=>(S.suppliers.find(s=>s.id===id)||{name:'(deleted)'}).name;
   const catOf=e=>e.cat||'NO CATEGORY';
   const all=S.entries.filter(e=>e.type==='purchase'&&(!fs||e.sid===fs)&&(!query||[e.cat,e.prod,e.inv,e.unit,e.cur].some(v=>String(v||'').toLowerCase().includes(query))));
-  if(!all.length){alert('There are no purchases to export.');return}
+  if(!all.length){toast('There are no purchases to export.','err');return}
   const group=list=>{
     const g={};
     list.forEach(e=>{const k=[e.sid,(e.cat||'').toLowerCase(),(e.prod||'').toLowerCase(),(e.unit||'').toLowerCase(),e.price,e.cur].join('|');const r=g[k]||(g[k]={e,qty:0,tva:0,amt:0,n:0});r.qty+=e.qty;r.tva+=e.tva;r.amt+=e.amount;r.n++});
@@ -650,8 +660,8 @@ async function downloadCategoryExcel(){
 }
 
 /* ---------- Backup ---------- */
-function exp(){const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S));a.download='supplier-ledger-backup.json';a.click()}
-function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.suppliers||!d.entries)throw 0;S=d;normalizeState();save();hasForm=false;go(page)}catch(e){alert('That file is not a valid backup.')}};r.readAsText(f)}
+function exp(){const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S));a.download='supplier-ledger-backup.json';a.click();toast('Backup downloaded','ok')}
+function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.suppliers||!d.entries)throw 0;S=d;normalizeState();save();hasForm=false;go(page);toast('Backup imported · '+S.suppliers.length+' suppliers, '+S.entries.length+' entries','ok')}catch(e){toast('That file is not a valid backup.','err')}i.value=''};r.readAsText(f)}
 document.addEventListener('click',e=>{document.querySelectorAll('.search-select.open').forEach(box=>{if(!box.contains(e.target))box.classList.remove('open')});document.querySelectorAll('.menu.open').forEach(m=>{if(!m.parentElement.contains(e.target))m.classList.remove('open')})});
 /* ---------- Supplier list: keep each row on one line by shrinking text only when needed ---------- */
 function fitItems(){
