@@ -123,6 +123,15 @@ button:not(.pri):not(.tab):hover{border-color:var(--acc)}
 .themebtn:hover{transform:rotate(18deg)}
 td,th{transition:background-color .15s ease}
 tbody tr:hover td{transition:background-image .15s ease}
+@keyframes rowIn{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes rowOut{0%{box-shadow:inset 0 0 0 100px rgba(220,38,38,.28)}100%{opacity:0;transform:translateX(44px);box-shadow:inset 0 0 0 100px rgba(220,38,38,.28)}}
+@keyframes panelOut{to{opacity:0;transform:translateY(-8px)}}
+#entryPanel.closing{animation:panelOut .2s ease forwards}
+tr.newrow td{animation:rowIn .5s cubic-bezier(.2,.8,.2,1),rowFlash 1.4s ease-out}
+tr.rowOut td{animation:rowOut .32s ease forwards}
+.item.enter{animation:rowIn .45s cubic-bezier(.2,.8,.2,1)}
+.item.rowOut{animation:rowOut .3s ease forwards}
+.swap{animation:pageIn .3s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:700px){
 .tab,button{min-height:42px;padding:9px 14px}
@@ -349,11 +358,11 @@ function selChg(s){/* retained for compatibility */}
 
 
 /* ---------- Suppliers ---------- */
-function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';save();hasForm=false;renderSup();toast('Supplier added ✓')}
-function pick(id){S.sel=id;window.ledQuery='';window.ledF={};editId=null;hasForm=false;save();renderSup()}
+function addSup(){const n=$('ns').value.trim();if(!n)return;const id='s'+uid();S.suppliers.push({id,name:n});S.sel=id;$('ns').value='';window.newSupId=id;setTimeout(()=>{window.newSupId=null},900);save();hasForm=false;renderSup();swapAnim('sr');toast('Supplier added ✓')}
+function pick(id){S.sel=id;window.ledQuery='';window.ledF={};editId=null;hasForm=false;save();renderSup();swapAnim('sr')}
 function renameSup(v){const s=S.suppliers.find(x=>x.id===S.sel);if(s&&v.trim()){s.name=v.trim();save();renderSupList()}}
 function delSup(){S.entries=S.entries.filter(e=>e.sid!==S.sel);syncCats();S.suppliers=S.suppliers.filter(s=>s.id!==S.sel);S.sel=S.suppliers[0]?S.suppliers[0].id:null;save();hasForm=false;renderSup()}
-function renderSupList(){$('sl').innerHTML=S.suppliers.map(s=>`<div class="item ${s.id===S.sel?'on':''}" onclick="pick('${s.id}')"><span>${esc(s.name)}</span><b>${cs(bal(s.id))}</b></div>`).join('')||'<div class="empty-state"><div class="ic">🏢</div><b>No suppliers yet</b>Type a name below and press Add.</div>';const b=$('bal');if(b){const x=bal(S.sel);b.innerHTML=cs(x);b.className=Object.keys(x).some(c=>Math.abs(x[c])>0.004)?'':'z'}}
+function renderSupList(){$('sl').innerHTML=S.suppliers.map(s=>`<div class="item ${s.id===S.sel?'on':''}${s.id===window.newSupId?' enter':''}" onclick="pick('${s.id}')"><span>${esc(s.name)}</span><b>${cs(bal(s.id))}</b></div>`).join('')||'<div class="empty-state"><div class="ic">🏢</div><b>No suppliers yet</b>Type a name below and press Add.</div>';const b=$('bal');if(b){const x=bal(S.sel);b.innerHTML=cs(x);b.className=Object.keys(x).some(c=>Math.abs(x[c])>0.004)?'':'z'}}
 function renderSup(){
   lists();renderSupList();
   const s=S.suppliers.find(x=>x.id===S.sel);
@@ -395,10 +404,10 @@ function applySupDefaults(sid){
   if(d.cur)setv('cur',d.cur);
   if(d.tva!==null)$('ftva').value=d.tva;
 }
-function toggleEntry(){hasForm=!hasForm;$('entryPanel').hidden=!hasForm;['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
+function toggleEntry(){hasForm=!hasForm;const pnl=$('entryPanel');if(hasForm){pnl.hidden=false;pnl.classList.remove('closing')}else{pnl.classList.add('closing');setTimeout(()=>{if(!hasForm){pnl.hidden=true;pnl.classList.remove('closing')}},200)}['formHead','pre','msg'].forEach(i=>{const x=$(i);if(x)x.hidden=!hasForm});const b=document.querySelector('.top .pri');if(b)b.textContent=hasForm?'− Close Entry':'＋ Add Entry';if(hasForm)$('fdte').focus();sizeWraps()}
 function toggleMenu(ev,id){ev.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open')});const m=$(id);m.classList.toggle('open');if(!m.classList.contains('open'))return;const r=ev.currentTarget.getBoundingClientRect();m.style.position='fixed';m.style.right='auto';const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=((r.bottom+h+12>innerHeight&&r.top>h+12)?r.top-h-6:r.bottom+6)+'px'}
 async function editSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s)return;document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));const n=await customPrompt('Edit supplier name',s.name);if(n&&n.trim()&&n.trim()!==s.name){s.name=n.trim();save();renderSup();toast('Supplier updated ✓')}}
-async function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!await customConfirm(`Delete supplier ${s.name} and all its transactions?`))return;delSup()}
+async function deleteSupplier(){const s=S.suppliers.find(x=>x.id===S.sel);if(!s||!await customConfirm(`Delete supplier ${s.name} and all its transactions?`))return;const it=document.querySelector('#sl .item.on');if(it){it.classList.add('rowOut');await new Promise(r=>setTimeout(r,320))}delSup();swapAnim('sr')}
 function renderBal(){}
 function typ(){const t=$('ftype').value,p=t==='purchase'||t==='return';$('f').classList.toggle('np',!p);document.querySelector('.pa').style.display=p?'none':'block';pv()}
 function pv(){const el=$('pre');if(!['purchase','return'].includes($('ftype').value)){el.textContent='';return}const q=+$('fqty').value||0,p=+$('fprice').value||0,t=+$('ftva').value||0,tr=+$('ftransport').value||0,sub=q*p;el.textContent=`Subtotal ${fmt(sub)} + TVA ${fmt(sub*t/100)} + Transport / Freight ${fmt(tr)} = ${fmt(sub*(1+t/100)+tr)} ${val('fcur')}`}
@@ -412,7 +421,7 @@ function saveEntry(){
     e.sub=e.qty*e.price;e.tva=e.sub*e.tvaPct/100;e.amount=e.sub+e.tva+e.transport
   }else{e.desc=g('fdesc').trim();e.amount=+g('famt');if(!(e.amount>0)){m.textContent='Enter an amount.';return}}
   const i=S.entries.findIndex(x=>x.id===e.id);i>=0?S.entries[i]=e:S.entries.push(e);
-  syncCats();const wasEdit=!!editId;window.flashId=e.id;setTimeout(()=>{window.flashId=null},1600);save();editId=null;hasForm=false;renderSup();
+  syncCats();const wasEdit=!!editId;window.flashId=e.id;window.flashNew=!wasEdit;setTimeout(()=>{window.flashId=null},1600);save();editId=null;hasForm=false;renderSup();
   $('ftype').value=type;typ();toast(wasEdit?'Entry updated ✓':'Entry saved ✓')
 }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);if(!e)return;editId=id;hasForm=true;renderSup();
@@ -420,7 +429,7 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);if(!e)return;editId=
   if(e.type==='purchase'||e.type==='return'){setv('cat',e.cat);setv('prod',e.prod);$('fqty').value=e.qty;setv('unit',e.unit);$('fprice').value=e.price;$('ftva').value=e.tvaPct;$('ftransport').value=e.transport||0;pv()}else {$('fdesc').value=e.desc||e.prod||'';$('famt').value=e.amount}
   $('fsave').textContent='Update entry';$('fcancel').hidden=false;$('f').scrollIntoView({block:'nearest'})}
 function cancelEdit(){editId=null;hasForm=false;renderSup()}
-async function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!await customConfirm('Delete this transaction?'))return;S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2();toast('Entry deleted')}
+async function delEntry(id){const e=S.entries.find(x=>x.id===id);if(!e||!await customConfirm('Delete this transaction?'))return;{const mm=$('m_'+id),tr=mm&&mm.closest('tr');if(tr){tr.classList.add('rowOut');await new Promise(r=>setTimeout(r,330))}}S.entries=S.entries.filter(x=>x.id!==id);syncCats();save();renderSup2();toast('Entry deleted')}
 function renderSup2(){renderLedger();renderSupList()}
 const LEDC=['Date','Type','Invoice / ref','Category','Product','Quantity','Unit','Cur','Price','TVA','Debit','Payment / credit','Balance'];
 window.ledQuery=window.ledQuery||'';window.ledF=window.ledF||{};
@@ -447,7 +456,7 @@ function renderLedger(){
   const rows=shown.map(r=>{
     const e=r.e,p=r.p,d=r.d;
     const rc=e.type==='payment'?'pay':(['return','debitadj','creditadj'].includes(e.type)?'ret':'');
-    return `<tr class="${rc}${e.id===window.flashId?' flash':''}"><td>${fd(e.date)}</td><td class="ty"><span class="bd ${e.type==='purchase'?'b-pur':e.type==='payment'?'b-pay':'b-ret'}">${TL[e.type]||e.type}</span></td><td>${esc(e.inv)}</td><td>${esc(e.cat)}</td><td class="pr">${esc(r.prod)}</td><td class="r">${r.c[5]}</td><td class="c mut">${esc(r.c[6])}</td><td class="c mut">${esc(e.cur)}</td><td class="r">${r.c[8]}</td><td class="r">${r.c[9]}</td><td class="r">${r.c[10]}</td><td class="r cr">${r.c[11]}</td><td class="r"><b>${r.c[12]}</b></td><td><span class="actions"><button class="more" aria-label="Transaction actions" onclick="toggleMenu(event,'m_${e.id}')">＋</button><span class="menu" id="m_${e.id}"><button onclick="editEntry('${e.id}')">Edit</button><button onclick="delEntry('${e.id}')">Delete</button></span></span></td></tr>`}).join('');
+    return `<tr class="${rc}${e.id===window.flashId?(window.flashNew?' flash newrow':' flash'):''}"><td>${fd(e.date)}</td><td class="ty"><span class="bd ${e.type==='purchase'?'b-pur':e.type==='payment'?'b-pay':'b-ret'}">${TL[e.type]||e.type}</span></td><td>${esc(e.inv)}</td><td>${esc(e.cat)}</td><td class="pr">${esc(r.prod)}</td><td class="r">${r.c[5]}</td><td class="c mut">${esc(r.c[6])}</td><td class="c mut">${esc(e.cur)}</td><td class="r">${r.c[8]}</td><td class="r">${r.c[9]}</td><td class="r">${r.c[10]}</td><td class="r cr">${r.c[11]}</td><td class="r"><b>${r.c[12]}</b></td><td><span class="actions"><button class="more" aria-label="Transaction actions" onclick="toggleMenu(event,'m_${e.id}')">＋</button><span class="menu" id="m_${e.id}"><button onclick="editEntry('${e.id}')">Edit</button><button onclick="delEntry('${e.id}')">Delete</button></span></span></td></tr>`}).join('');
   $('led').innerHTML=shown.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Invoice / ref</th><th>Category</th><th>Product</th><th class="r">Quantity</th><th class="c">Unit</th><th class="c">Cur</th><th class="r">Price</th><th class="r">TVA</th><th class="r">Debit</th><th class="r">Payment / credit</th><th class="r">Balance</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:(recs.length?'<div class="empty">No entries match your search or filters.</div>':'<div class="empty-state"><div class="ic">🧾</div><b>No entries yet for this supplier</b>Click “＋ Add Entry” above to record the first purchase or payment.</div>');
   const n=ledActive(),fb=$('filtBtn'),cb=$('ledClear');
   if(fb)fb.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:6px"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" fill="currentColor"/></svg>Filter'+(n?` (${n})`:'')
@@ -482,7 +491,8 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeFilter()});
 /* ---------- Categories ---------- */
 const purch=c=>S.entries.filter(e=>e.type==='purchase'&&e.cat===c);
 function addCat(){const n=ensure(S.cats,$('nc').value);if(!n)return;S.csel=n;$('nc').value='';save();renderCat()}
-function pickCat(c){S.csel=c;save();renderCat()}
+function swapAnim(id){const el=$(id);if(!el)return;el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}
+function pickCat(c){S.csel=c;save();renderCat();swapAnim('cr')}
 function renameCat(v){v=v.trim();const o=S.csel;if(!v||v===o)return;if(S.cats.some(x=>x.toLowerCase()===v.toLowerCase()&&x!==o)){renderCat();return}
   S.cats=S.cats.map(c=>c===o?v:c);S.entries.forEach(e=>{if(e.cat===o)e.cat=v});syncCats();S.csel=v;save();renderCat()}
 function delCat(){const o=S.csel;S.cats=S.cats.filter(c=>c!==o);S.entries.forEach(e=>{if(e.cat===o)e.cat=''});syncCats();S.csel='';save();renderCat()}
