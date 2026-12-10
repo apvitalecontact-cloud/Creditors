@@ -80,7 +80,7 @@ h3{margin:20px 0 8px;font-size:15px}
 .cb::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mut)}
 .dd{position:absolute;z-index:10000;left:0;right:0;top:100%;bottom:auto;margin-top:8px;width:100%;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.14)}
 .search-select{position:relative;z-index:10000}
-.search-select input{width:100%;cursor:text}
+.search-select input{width:100%;cursor:text;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:16px;padding-right:32px}
 .search-select .dd{display:none}
 .search-select.open .dd{display:block}
 .search-select .dd .o{padding:10px 12px;cursor:pointer;transition:background 0.1s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -111,7 +111,7 @@ h2.t{margin:0;font-size:20px}
 .more{width:34px;height:34px;padding:0;border-radius:10px;font-size:18px;line-height:1}
 .menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:10000;min-width:140px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -6px rgba(0,0,0,0.15)}
 .menu.open{display:block}
-.menu button{border:0;text-align:left;background:transparent;padding:10px 14px;border-radius:10px;font:inherit;cursor:pointer;width:100%;text-align:left}
+.menu button{display:block;border:0;text-align:left;background:transparent;padding:10px 14px;border-radius:10px;font:inherit;cursor:pointer;width:100%;text-align:left;white-space:normal}
 .menu button:hover{background:var(--row)}
 .sup-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .sup-btn{flex:1 1 160px;padding:11px 16px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:var(--in);color:var(--ink);cursor:pointer;transition:all .15s ease;white-space:nowrap;text-align:center}
