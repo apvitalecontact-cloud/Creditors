@@ -139,6 +139,37 @@ input,select{min-height:44px;font-size:16px}
 .big{text-align:left}.ledbar input{flex:1 1 100%}.form-actions button{flex:1}
 .more{width:38px;height:38px;min-height:0}.menu button{padding:12px 14px}
 .header-sp,.sp{display:none}.tabs{width:100%}.tab{flex:1}}
+
+/* ---------- refined professional theme ---------- */
+:root{--bg:#f3f5f9;--card:#fff;--ink:#101828;--mut:#5a667a;--line:#e1e6ee;--acc:#2f5bea;--acc-hover:#2447c8;--head:#f0f3fa;--row:#f6f8fc;--payBg:#dffbe6;--payInk:#15803d;--retBg:#fffbe8;--retInk:#92650a;--warn:#c8372d;--radius:14px;--sel:rgba(47,91,234,.08);--hov:rgba(47,91,234,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b101a;--card:#131a28;--ink:#eef2f8;--mut:#9fb0c6;--line:#2c3a50;--acc:#5b8def;--acc-hover:#7ba3f5;--on:#0b101a;--head:#1a2842;--row:#182236;--payBg:#1a3d2c;--payInk:#4ade80;--retBg:#3a3318;--retInk:#f2d36b;--warn:#f87171}}
+:root[data-theme="dark"]{--bg:#0b101a;--card:#131a28;--ink:#eef2f8;--mut:#9fb0c6;--line:#2c3a50;--acc:#5b8def;--acc-hover:#7ba3f5;--on:#0b101a;--head:#1a2842;--row:#182236;--payBg:#1a3d2c;--payInk:#4ade80;--retBg:#3a3318;--retInk:#f2d36b;--warn:#f87171}
+body{font-size:15px;letter-spacing:-.005em}
+header{padding:12px 22px;box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(16,24,40,.25)}
+h1{font-size:18px;font-weight:700;display:flex;align-items:center;gap:9px}
+h1::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.tab,button{border-radius:9px;font-weight:500;font-size:14px}
+.tab.on,button.pri{box-shadow:0 1px 2px rgba(16,24,40,.18)}
+.card{box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -14px rgba(16,24,40,.18);border-color:var(--line)}
+.card:hover{box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 28px -14px rgba(16,24,40,.24)}
+input,select{border-radius:9px;padding:9px 12px;font-size:14px}
+input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.supplier-title{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.big div{font-size:24px;letter-spacing:-.02em}.big .mut{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.item{border-radius:11px;padding:11px 14px}
+.item.on{box-shadow:inset 3px 0 0 var(--acc)}
+.wrap{border-radius:12px}
+th{background:var(--head);color:var(--mut);font-size:11px;letter-spacing:.06em;padding:11px 14px;border-bottom:1px solid var(--line);box-shadow:inset 0 -2px 0 var(--acc)}
+td{padding:11px 14px;font-size:1em}
+td.pr{font-weight:600;color:var(--ink)}
+.bd{font-size:.85em;letter-spacing:.02em;padding:.2em .75em}
+.form-panel,#entryPanel{border-radius:12px}
+h2.t{font-size:21px;letter-spacing:-.02em}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.wrap::-webkit-scrollbar{width:10px;height:10px}.wrap::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 40%,transparent);border-radius:8px;border:2px solid var(--card)}
+.wrap::-webkit-scrollbar-track{background:transparent}
 </style></head><body>
 <header><h1>Supplier Ledger</h1>
 <div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Suppliers</button><button class="tab" id="t2" onclick="go(2)">Purchases by category</button></div>
